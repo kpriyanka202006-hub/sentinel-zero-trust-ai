@@ -1,0 +1,42 @@
+﻿# Python environments and caches
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Local runtime state and evidence
+.sentinel/
+runs/
+audit.jsonl
+audit.jsonl.*
+*.log
+
+# Environment files and secrets
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+secrets/
+credentials.local.*
+
+# Frontend dependencies and generated output
+node_modules/
+dist/
+build/
+dashboard-test/
+
+# Local editor and operating-system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Temporary and backup files
+*.bak
+*.tmp
+*backup*.py

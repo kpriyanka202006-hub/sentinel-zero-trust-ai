@@ -1,0 +1,76 @@
+﻿flowchart TB
+
+    subgraph AGENTS["AI AGENTS"]
+        direction LR
+        FIN["Finance Agent"]
+        HR["HR Agent"]
+        CLOUD["CloudOps Agent"]
+        SEC["Security Investigator"]
+        SUPPORT["Support Agent"]
+    end
+
+    BROKER["SENTINEL MCP SECURITY BROKER"]
+
+    subgraph POLICY["ZEROTRUST POLICY"]
+        direction LR
+        ENGINE["Policy Engine<br/>Identity Validation<br/>Ownership Checks<br/>Classification and Action Rules"]
+        CATALOG["Resource Catalogue<br/>Ownership and Classification"]
+        ENGINE <--> CATALOG
+    end
+
+    DEC{"SECURITY DECISION"}
+
+    subgraph OUTCOMES["SECURITY OUTCOMES"]
+        direction LR
+        ALLOW["ALLOW"]
+        MONITOR["MONITOR"]
+        STEP["STEP_UP"]
+        BLOCK["BLOCK"]
+    end
+
+    APPROVER["STEP-UP APPROVER<br/>Interactive Human / Oracle / Deny"]
+    DENIED["REQUEST DENIED"]
+    TOOLS["ENTERPRISE MCP TOOLS AND RESOURCES"]
+    INSPECT["TOOL OUTPUT INSPECTION<br/>Prompt-Injection Pattern Detection<br/>Untrusted Output Warning"]
+    AUDIT["TAMPER-EVIDENT AUDIT LOGGING<br/>HMAC-SHA256 Chain and Anchored Head"]
+    DASH["SANITIZED SOC DASHBOARD"]
+
+    FIN --> BROKER
+    HR --> BROKER
+    CLOUD --> BROKER
+    SEC --> BROKER
+    SUPPORT --> BROKER
+
+    BROKER --> ENGINE
+    ENGINE --> DEC
+
+    DEC --> ALLOW
+    DEC --> MONITOR
+    DEC --> STEP
+    DEC --> BLOCK
+
+    ALLOW --> TOOLS
+    MONITOR --> TOOLS
+    STEP --> APPROVER
+    BLOCK --> DENIED
+
+    APPROVER -->|Approved| TOOLS
+    APPROVER -->|Rejected| DENIED
+
+    TOOLS --> INSPECT
+    INSPECT --> BROKER
+
+    BROKER --> AUDIT
+    AUDIT --> DASH
+
+    classDef agents fill:#e8f1ff,stroke:#3267a8,color:#172b4d
+    classDef security fill:#e9f7ef,stroke:#25834b,color:#123b25
+    classDef decision fill:#f4eaff,stroke:#8051a8,color:#35204b
+    classDef audit fill:#fff3dc,stroke:#b7791f,color:#553600
+
+    class FIN,HR,CLOUD,SEC,SUPPORT agents
+    class BROKER,ENGINE,CATALOG,TOOLS,INSPECT security
+    class DEC,ALLOW,MONITOR,STEP,BLOCK,APPROVER,DENIED decision
+    class AUDIT,DASH audit
+
+

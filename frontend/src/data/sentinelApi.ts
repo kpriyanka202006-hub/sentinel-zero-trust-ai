@@ -1,4 +1,13 @@
-const API_BASE = 'http://127.0.0.1:8300/api'
+
+const API_BASE = (
+  import.meta.env.VITE_SENTINEL_API_BASE ||
+  'http://127.0.0.1:8300/api'
+).replace(/\/$/, '')
+
+const SIMULATION_API_BASE = (
+  import.meta.env.VITE_SENTINEL_SIMULATION_API_BASE ||
+  'http://127.0.0.1:8301/api'
+).replace(/\/$/, '')
 
 export interface SentinelEvent {
   seq: number
@@ -72,7 +81,6 @@ export function fetchAgents() {
 export function checkAPI() {
   return fetchJSON<{ ok: boolean; service: string }>('/health')
 }
-const SIMULATION_API_BASE = 'http://127.0.0.1:8301/api'
 
 export interface SimulationResponse {
   ok: boolean
@@ -93,7 +101,9 @@ export interface SimulationResponse {
   }
 }
 
-export async function runSimulation(scenario: string): Promise<SimulationResponse> {
+export async function runSimulation(
+  scenario: string
+): Promise<SimulationResponse> {
   const response = await fetch(`${SIMULATION_API_BASE}/simulate`, {
     method: 'POST',
     headers: {
@@ -106,7 +116,9 @@ export async function runSimulation(scenario: string): Promise<SimulationRespons
 
   if (!response.ok) {
     const detail = await response.json().catch(() => null)
-    throw new Error(detail?.error || `Simulation API error: ${response.status}`)
+    throw new Error(
+      detail?.error || `Simulation API error: ${response.status}`
+    )
   }
 
   return response.json() as Promise<SimulationResponse>

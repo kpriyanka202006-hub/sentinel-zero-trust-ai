@@ -1,7 +1,7 @@
-
-"""Read-only, localhost-only API for the Sentinel security dashboard."""
+﻿"""Read-only public demo API for the Sentinel security dashboard."""
 
 import json
+import os
 from collections import Counter
 from pathlib import Path
 
@@ -12,74 +12,79 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
-from mybroker.audit import LOG_PATH
+DATA_PATH = Path(__file__).with_name("demo_events.json")
+MAX_EVENTS = 5000
 
-
-ALLOWED_ORIGINS = [
+DEFAULT_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
     "http://localhost:4173",
     "http://127.0.0.1:4173",
+    "https://sentinel-zero-trust-ai.onrender.com",
 ]
 
-MAX_EVENTS = 5000
+ALLOWED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv(
+        "SENTINEL_ALLOWED_ORIGINS",
+        ",".join(DEFAULT_ORIGINS),
+    ).split(",")
+    if origin.strip()
+]
 
 
 def read_events() -> list[dict]:
-    """Read audit records and expose only safe dashboard fields."""
-    path = Path(LOG_PATH)
-
-    if not path.exists():
+    """Read only the sanitized, static demonstration dataset."""
+    if not DATA_PATH.exists():
         return []
+
+    try:
+        data = json.loads(DATA_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return []
+
+    if not isinstance(data, list):
+        return []
+
+    required = {
+        "seq", "ts", "agent", "tool", "decision", "reason",
+        "executed", "approved", "is_error", "flag",
+    }
 
     events = []
 
-    with path.open("r", encoding="utf-8") as file:
-        for line in file:
-            if not line.strip():
-                continue
+    for event in data[-MAX_EVENTS:]:
+        if not isinstance(event, dict) or set(event) != required:
+            continue
 
-            try:
-                record = json.loads(line)
-            except json.JSONDecodeError:
-                continue
+        if event.get("decision") not in {
+            "ALLOW", "BLOCK", "STEP_UP", "MONITOR"
+        }:
+            continue
 
-            events.append({
-                "seq": record.get("seq"),
-                "ts": record.get("ts"),
-                "agent": record.get("agent"),
-                "tool": record.get("tool"),
-                "decision": record.get("decision"),
-                "reason": record.get("reason"),
-                "executed": record.get("executed"),
-                "approved": record.get("approved"),
-                "is_error": record.get("is_error"),
-                "flag": record.get("flag"),
-            })
-
-            if len(events) > MAX_EVENTS:
-                events.pop(0)
+        events.append(event)
 
     return events
 
 
 async def health(request: Request):
+    events = read_events()
     return JSONResponse({
         "ok": True,
         "service": "sentinel-dashboard-api",
+        "mode": "sanitized-demo-snapshot",
+        "data_loaded": bool(events),
     })
 
 
 async def summary(request: Request):
     events = read_events()
-    decisions = Counter(
-        str(event.get("decision") or "UNKNOWN").upper()
-        for event in events
-    )
 
+    decisions = Counter(
+        event["decision"] for event in events
+    )
     agents = Counter(
-        event.get("agent") or "unknown"
-        for event in events
+        event["agent"] for event in events
     )
 
     return JSONResponse({
@@ -108,13 +113,13 @@ async def get_events(request: Request):
     if decision and decision != "ALL":
         events = [
             event for event in events
-            if str(event.get("decision") or "").upper() == decision
+            if event["decision"] == decision
         ]
 
     if agent and agent != "ALL":
         events = [
             event for event in events
-            if str(event.get("agent") or "").lower() == agent
+            if event["agent"].lower() == agent
         ]
 
     if search:
@@ -122,7 +127,7 @@ async def get_events(request: Request):
             event for event in events
             if search in " ".join(
                 str(event.get(field) or "")
-                for field in ("agent", "tool", "decision", "reason", "flag")
+                for field in ("agent", "tool", "decision", "reason")
             ).lower()
         ]
 
@@ -144,7 +149,7 @@ async def get_agents(request: Request):
     agents = {}
 
     for event in events:
-        name = event.get("agent") or "unknown"
+        name = event["agent"]
 
         if name not in agents:
             agents[name] = {
@@ -159,7 +164,7 @@ async def get_agents(request: Request):
         item = agents[name]
         item["total"] += 1
 
-        decision = str(event.get("decision") or "").upper()
+        decision = event["decision"]
 
         if decision == "ALLOW":
             item["allowed"] += 1
@@ -168,17 +173,17 @@ async def get_agents(request: Request):
         elif decision == "STEP_UP":
             item["step_up"] += 1
 
-        if event.get("is_error"):
+        if event["is_error"]:
             item["errors"] += 1
 
     return JSONResponse({"agents": list(agents.values())})
 
 
 routes = [
-    Route("/api/health", health),
-    Route("/api/summary", summary),
-    Route("/api/events", get_events),
-    Route("/api/agents", get_agents),
+    Route("/api/health", health, methods=["GET"]),
+    Route("/api/summary", summary, methods=["GET"]),
+    Route("/api/events", get_events, methods=["GET"]),
+    Route("/api/agents", get_agents, methods=["GET"]),
 ]
 
 app = Starlette(debug=False, routes=routes)
@@ -187,15 +192,15 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
     allow_methods=["GET"],
-    allow_headers=["*"],
+    allow_headers=["Accept", "Content-Type"],
 )
 
 
 if __name__ == "__main__":
-    print("Sentinel Dashboard API starting at http://127.0.0.1:8300")
+    port = int(os.getenv("PORT", "8300"))
     uvicorn.run(
         app,
-        host="127.0.0.1",
-        port=8300,
+        host="0.0.0.0",
+        port=port,
         log_level="info",
     )

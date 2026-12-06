@@ -3,13 +3,12 @@ import type { ReactNode, ElementType } from 'react'
 import {
   Activity, AlertTriangle, Ban, Bot, CheckCircle2,
   CircleDot, Clock3, Database, FileSearch, Filter,
-  Fingerprint, Lock, Network, Play, RefreshCw, Search,
+  Fingerprint, Lock, Network, Search,
   Shield, ShieldAlert, ShieldCheck, SlidersHorizontal,
   Terminal, UserCheck, Users, Zap
 } from 'lucide-react'
 
-import { runSimulation } from '../data/sentinelApi'
-import type { SentinelEvent, SentinelAgent, SimulationResponse } from '../data/sentinelApi'
+import type { SentinelEvent, SentinelAgent } from '../data/sentinelApi'
 
 type WorkspacePageProps = {
   page: string
@@ -323,7 +322,7 @@ function ZeroTrustPolicies() {
         <Stat label="Default posture" value="DENY" icon={Lock} tone="red" />
       </div>
 
-      <Panel title="Policy control center" subtitle="Interactive local demonstration â€” changes are not sent to the backend">
+      <Panel title="Policy control center" subtitle="Interactive local demonstration Ã¢â‚¬â€ changes are not sent to the backend">
         <div className="policy-summary">
           <ShieldCheck size={19} />
           <div>
@@ -402,7 +401,7 @@ function AIThreatIntelligence() {
         <Stat label="Under investigation" value="01" icon={Search} tone="yellow" />
       </div>
 
-      <Panel title="Threat intelligence findings" subtitle="Illustrative detections â€” not live AI analysis">
+      <Panel title="Threat intelligence findings" subtitle="Illustrative detections Ã¢â‚¬â€ not live AI analysis">
         <div className="workspace-toolbar">
           <span className="toolbar-caption">
             <SlidersHorizontal size={15} /> Filter by severity
@@ -452,9 +451,6 @@ function AIThreatIntelligence() {
 
 function AttackSimulator() {
   const [scenario, setScenario] = useState('privilege')
-  const [running, setRunning] = useState(false)
-  const [result, setResult] = useState<SimulationResponse | null>(null)
-  const [error, setError] = useState('')
 
   const scenarios: Record<string, {
     title: string
@@ -474,50 +470,30 @@ function AttackSimulator() {
     },
   }
 
-  const execute = async () => {
-    setRunning(true)
-    setResult(null)
-    setError('')
-
-    try {
-      const response = await runSimulation(scenario)
-      setResult(response)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Simulation request failed')
-    } finally {
-      setRunning(false)
-    }
-  }
-
   return (
     <>
       <SectionHeading
-        eyebrow="CONTROLLED SECURITY TESTING"
+        eyebrow="PUBLIC DEMONSTRATION"
         title="Attack Simulator"
-        description="Run predefined security scenarios through the live Sentinel broker and inspect the resulting audit events."
+        description="Explore predefined security scenarios in the public Sentinel demo. Live broker execution is disabled."
         icon={Terminal}
       />
 
       <div className="metrics-grid">
-        <Stat label="Live test scenarios" value="03" icon={Terminal} />
+        <Stat label="Demo scenarios" value="03" icon={Terminal} />
         <Stat label="Defensive controls" value="05" icon={ShieldCheck} tone="green" />
-        <Stat label="Simulation mode" value="SAFE" icon={Lock} tone="yellow" />
-        <Stat label="Execution target" value="LOCAL" icon={Database} />
+        <Stat label="Simulation mode" value="DEMO" icon={Lock} tone="yellow" />
+        <Stat label="Execution target" value="PRIVATE" icon={Database} />
       </div>
 
       <div className="workspace-columns">
-        <Panel title="Scenario configuration" subtitle="Predefined local requests — evaluated by the real security broker">
+        <Panel title="Scenario configuration" subtitle="Explore predefined security scenarios">
           <div className="scenario-list">
             {Object.entries(scenarios).map(([key, item]) => (
               <button
                 className={`scenario-option ${scenario === key ? 'selected' : ''}`}
                 key={key}
-                disabled={running}
-                onClick={() => {
-                  setScenario(key)
-                  setResult(null)
-                  setError('')
-                }}
+                onClick={() => setScenario(key)}
               >
                 <span><Zap size={17} /></span>
                 <div>
@@ -529,52 +505,28 @@ function AttackSimulator() {
             ))}
           </div>
 
-          <button className="primary-action" disabled={running} onClick={execute}>
-            {running
-              ? <RefreshCw size={16} className="spin" />
-              : <Play size={16} />}
-            {running ? 'Contacting security broker...' : 'Run live security test'}
+          <button className="primary-action" disabled>
+            <Lock size={16} />
+            Live security test unavailable
           </button>
 
-          {error && (
-            <div className="simulation-result">
-              <AlertTriangle size={19} />
-              <div>
-                <strong>SIMULATION REQUEST FAILED</strong>
-                <p>{error}</p>
-              </div>
+          <div className="simulation-result">
+            <ShieldCheck size={19} />
+            <div>
+              <strong>PUBLIC DEMO MODE</strong>
+              <p>
+                Live broker execution is disabled on this public deployment.
+                Selecting a scenario does not send or execute any requests.
+              </p>
             </div>
-          )}
-
-          {result && (
-            <div className="simulation-result">
-              {result.ok
-                ? <CheckCircle2 size={19} />
-                : <AlertTriangle size={19} />}
-              <div>
-                <strong>LIVE BROKER RESULT — {result.actual_decision}</strong>
-                <p>{result.result_text || result.event.reason}</p>
-                <small>
-                  Audit event #{result.event.seq} · Agent: {result.event.agent} ·
-                  Tool: {result.event.tool}
-                </small>
-                <small>
-                  Expected: {result.expected_decision} ·
-                  Executed: {String(result.event.executed)}
-                </small>
-                {!result.ok && (
-                  <small>Warning: Actual decision did not match the expected decision.</small>
-                )}
-              </div>
-            </div>
-          )}
+          </div>
         </Panel>
 
-        <Panel title="Execution safety" subtitle="Simulation boundaries">
+        <Panel title="Execution safety" subtitle="Public deployment boundaries">
           <div className="safety-list">
-            <div><ShieldCheck /><span><strong>Local broker only</strong><small>Requests are sent to the local Sentinel MCP broker.</small></span></div>
-            <div><Lock /><span><strong>Predefined test requests</strong><small>No arbitrary tools or user-supplied arguments are accepted.</small></span></div>
-            <div><Activity /><span><strong>Auditable decisions</strong><small>Each successful test returns its corresponding audit event.</small></span></div>
+            <div><ShieldCheck /><span><strong>Broker protected</strong><small>Live security broker execution is not exposed publicly.</small></span></div>
+            <div><Lock /><span><strong>Execution disabled</strong><small>Predefined scenarios are available for demonstration only.</small></span></div>
+            <div><Activity /><span><strong>Read-only dashboard</strong><small>Public audit information comes from a sanitized demo snapshot.</small></span></div>
           </div>
         </Panel>
       </div>
@@ -661,7 +613,7 @@ function AuditForensics({ events }: { events: SentinelEvent[] }) {
 }
 
 /* =========================================================
-   NETWORK MAP â€” AGENTS FROM THE AUDIT API
+   NETWORK MAP Ã¢â‚¬â€ AGENTS FROM THE AUDIT API
 ========================================================= */
 
 function NetworkMap({ agents, events }: {
